@@ -720,3 +720,74 @@ export async function renderForm(
   )
   return { url: URL.createObjectURL(blob), width: PAGE_W, height: PAGE_H, rects, font: font.family }
 }
+
+// ---------------------------------------------------------------------------
+// Short handwritten snippets for the trainers.
+
+export interface SnippetOptions {
+  fontPool: FontPool | 'all'
+  jitter: number
+  slant: number
+  messiness: number
+  blur: number
+  /** Font size in CSS pixels before the font's own scale. */
+  size: number
+  seed: string
+  /** Paper background, or transparent. */
+  paper?: boolean
+  minWidth?: number
+}
+
+/** Draw a short handwritten string on a canvas sized to fit. Returns the font used. */
+export async function drawSnippet(
+  canvas: HTMLCanvasElement,
+  text: string,
+  o: SnippetOptions,
+): Promise<string> {
+  const rng = new Rng(`snippet:${o.seed}`)
+  const font = rng.pick(fontsFor(o.fontPool))
+  const ink = rng.weighted(INKS.filter(([c]) => c !== '#58585c'))
+  await ensureFont(font.family)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return font.family
+  const size = o.size * font.scale
+  ctx.font = `${size}px "${font.family}"`
+  const w = Math.max(o.minWidth ?? 0, Math.ceil(ctx.measureText(text).width + size * 0.9))
+  const h = Math.ceil(size * 1.7)
+  const dpr = Math.min(2, window.devicePixelRatio || 1)
+  canvas.width = w * dpr
+  canvas.height = h * dpr
+  canvas.style.width = `${w}px`
+  canvas.style.height = `${h}px`
+  const tmp = makeCanvas(w * dpr, h * dpr)
+  const t = tmp.getContext('2d')
+  if (!t) return font.family
+  t.scale(dpr, dpr)
+  if (o.paper !== false) {
+    t.fillStyle = rng.pick(PAPERS)
+    t.fillRect(0, 0, w, h)
+  }
+  const style: RenderStyle = {
+    fontPool: o.fontPool,
+    jitter: o.jitter,
+    slant: o.slant,
+    messiness: o.messiness,
+    blur: o.blur,
+    pageEffects: 0,
+  }
+  const hand: Hand = {
+    font,
+    ink,
+    pencil: false,
+    size,
+    baseSlant: rng.gauss(o.slant * 0.18),
+    style,
+    rng,
+  }
+  drawHand(t, hand, text, size * 0.4, h * 0.68, { maxW: w - size * 0.6 })
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  if (o.blur > 0.05 && supportsFilter(ctx)) ctx.filter = `blur(${(o.blur * dpr).toFixed(2)}px)`
+  ctx.drawImage(tmp, 0, 0)
+  ctx.filter = 'none'
+  return font.family
+}

@@ -10,6 +10,11 @@ const ResultsPage = lazy(() => import('./modes/results/ResultsPage'))
 const SettingsPage = lazy(() => import('./modes/settings/SettingsPage'))
 const PracticePage = lazy(() => import('./modes/practice/PracticePage'))
 const ProgressPage = lazy(() => import('./modes/progress/ProgressPage'))
+const TrainersPage = lazy(() => import('./modes/trainers/TrainersPage'))
+const CharacterTrainer = lazy(() => import('./modes/trainers/CharacterTrainer'))
+const SpotTrainer = lazy(() => import('./modes/trainers/SpotTrainer'))
+const FilingTrainer = lazy(() => import('./modes/trainers/FilingTrainer'))
+const DrillsPage = lazy(() => import('./modes/trainers/DrillsPage'))
 const SandboxPage = lazy(() => import('./modes/sheetskills/SandboxPage'))
 
 function Loading() {
@@ -34,6 +39,11 @@ export function App() {
             <Route path="settings" element={<SettingsPage />} />
             <Route path="practice" element={<PracticePage />} />
             <Route path="progress" element={<ProgressPage />} />
+            <Route path="trainers" element={<TrainersPage />} />
+            <Route path="trainers/characters" element={<CharacterTrainer />} />
+            <Route path="trainers/spot" element={<SpotTrainer />} />
+            <Route path="trainers/filing" element={<FilingTrainer />} />
+            <Route path="trainers/drills" element={<DrillsPage />} />
             <Route path="sandbox" element={<SandboxPage />} />
             <Route path="*" element={<HomePage />} />
           </Route>
