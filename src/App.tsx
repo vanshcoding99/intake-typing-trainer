@@ -15,6 +15,9 @@ const CharacterTrainer = lazy(() => import('./modes/trainers/CharacterTrainer'))
 const SpotTrainer = lazy(() => import('./modes/trainers/SpotTrainer'))
 const FilingTrainer = lazy(() => import('./modes/trainers/FilingTrainer'))
 const DrillsPage = lazy(() => import('./modes/trainers/DrillsPage'))
+const MultitaskPage = lazy(() => import('./modes/multitask/MultitaskPage'))
+const SheetSkillsPage = lazy(() => import('./modes/sheetskills/SheetSkillsPage'))
+const LearnPage = lazy(() => import('./learn/LearnPage'))
 const SandboxPage = lazy(() => import('./modes/sheetskills/SandboxPage'))
 
 function Loading() {
@@ -44,6 +47,10 @@ export function App() {
             <Route path="trainers/spot" element={<SpotTrainer />} />
             <Route path="trainers/filing" element={<FilingTrainer />} />
             <Route path="trainers/drills" element={<DrillsPage />} />
+            <Route path="multitask" element={<MultitaskPage />} />
+            <Route path="sheet-skills" element={<SheetSkillsPage />} />
+            <Route path="learn" element={<LearnPage />} />
+            <Route path="learn/:id" element={<LearnPage />} />
             <Route path="sandbox" element={<SandboxPage />} />
             <Route path="*" element={<HomePage />} />
           </Route>

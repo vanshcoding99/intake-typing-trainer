@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { cellName, colLetter, key } from './address'
+import { cellName, colLetter, key, shiftFormula } from './address'
 import { computeDisplay } from './formula'
 import { THEMES, type GridThemeName } from './themes'
 
@@ -326,12 +326,13 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(props, ref) 
       const src = r0 === r1 ? r0 - 1 : r0
       if (src < 0) return
       for (let r = r0 === r1 ? r0 : r0 + 1; r <= r1; r++)
-        for (let c = c0; c <= c1; c++) next[r][c] = next[src][c]
+        for (let c = c0; c <= c1; c++) next[r][c] = shiftFormula(next[src][c], r - src, 0)
     } else {
       const src = c0 === c1 ? c0 - 1 : c0
       if (src < 0) return
       for (let r = r0; r <= r1; r++)
-        for (let c = c0 === c1 ? c0 : c0 + 1; c <= c1; c++) next[r][c] = next[r][src]
+        for (let c = c0 === c1 ? c0 : c0 + 1; c <= c1; c++)
+          next[r][c] = shiftFormula(next[r][src], 0, c - src)
     }
     commitState(next, state.current.flags)
     keystroke()

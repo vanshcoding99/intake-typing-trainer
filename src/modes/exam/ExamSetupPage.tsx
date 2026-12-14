@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PRESETS, type Level } from '../../data/difficulty'
 import { FIELDS, orderFields } from '../../data/fields'
 import { randomSeed } from '../../data/rng'
@@ -32,7 +32,8 @@ export default function ExamSetupPage() {
   const [limit, setLimit] = useState(0)
   const [seed, setSeed] = useState(randomSeed())
   const [theme, setTheme] = useState<GridThemeName>(settings.gridTheme)
-  const [interruptions, setInterruptions] = useState(false)
+  const [params] = useSearchParams()
+  const [interruptions, setInterruptions] = useState(params.get('interruptions') === '1')
   const [autoAdvance, setAutoAdvance] = useState(settings.autoAdvance)
   const [source, setSource] = useState<string>('generated')
 

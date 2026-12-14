@@ -36,3 +36,28 @@ export function cellName(r: number, c: number): string {
 export function key(r: number, c: number): string {
   return `${r}:${c}`
 }
+
+/**
+ * Shift the relative cell references in a formula, the way a spreadsheet does
+ * when a formula is filled or copied. $A$1 style parts stay fixed. Text inside
+ * quotes is left alone. A reference pushed off the sheet becomes #REF!.
+ */
+export function shiftFormula(formula: string, dr: number, dc: number): string {
+  if (!formula.startsWith('=')) return formula
+  return formula
+    .split(/("(?:[^"]|"")*")/)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part.replace(
+            /(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\w(])/g,
+            (_m, cAbs: string, letters: string, rAbs: string, row: string) => {
+              const c = cAbs ? colIndex(letters) : colIndex(letters) + dc
+              const r = rAbs ? Number(row) : Number(row) + dr
+              if (c < 0 || r < 1) return '#REF!'
+              return `${cAbs}${colLetter(c)}${rAbs}${r}`
+            },
+          ),
+    )
+    .join('')
+}

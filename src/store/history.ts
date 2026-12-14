@@ -16,6 +16,7 @@ export type ActivityMode =
   | 'drill-typing'
   | 'sheet-skills'
   | 'quiz'
+  | 'multitask'
 
 export const MODE_LABELS: Record<ActivityMode, string> = {
   exam: 'Exam',
@@ -27,6 +28,7 @@ export const MODE_LABELS: Record<ActivityMode, string> = {
   'drill-typing': 'Typing warm-up',
   'sheet-skills': 'Sheet Skills',
   quiz: 'Quiz',
+  multitask: 'Multitasking',
 }
 
 export interface InterruptionResult {

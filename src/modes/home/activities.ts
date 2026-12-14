@@ -19,9 +19,9 @@ export const ACTIVITIES: Activity[] = [
     group: 'test',
   },
   {
-    to: '/exam',
+    to: '/multitask',
     title: 'Multitasking',
-    blurb: 'Turn on interruptions in Exam setup: phone calls, message slips and counter questions.',
+    blurb: 'Phone calls, message slips, appointment booking and counter questions while you type.',
     group: 'test',
   },
   {
