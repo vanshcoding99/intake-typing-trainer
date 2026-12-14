@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 
 const HomePage = lazy(() => import('./modes/home/HomePage'))
 const PreviewPage = lazy(() => import('./modes/preview/PreviewPage'))
+const SandboxPage = lazy(() => import('./modes/sheetskills/SandboxPage'))
 
 function Loading() {
   return (
@@ -21,6 +22,7 @@ export function App() {
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route path="preview" element={<PreviewPage />} />
+            <Route path="sandbox" element={<SandboxPage />} />
             <Route path="*" element={<HomePage />} />
           </Route>
         </Routes>
