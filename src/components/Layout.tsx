@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { FICTIONAL, NOT_AFFILIATED } from './Disclaimer'
 import { useApplyTheme } from './useTheme'
@@ -18,6 +19,14 @@ export function Layout() {
   const help = useHelpOverlay()
   const loc = useLocation()
   const fullBleed = loc.pathname.startsWith('/exam/run') || loc.pathname.startsWith('/practice/run')
+  const [menu, setMenu] = useState(false)
+  useEffect(() => setMenu(false), [loc.pathname])
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `block whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium ${
+      isActive
+        ? 'bg-accent-50 text-accent-800 dark:bg-accent-800/30 dark:text-accent-100'
+        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+    }`
   return (
     <div className="flex min-h-full flex-col">
       <a
@@ -43,29 +52,29 @@ export function Layout() {
                 strokeLinecap="round"
               />
             </svg>
-            <span className="hidden sm:inline">Intake Typing Trainer</span>
+            <span>Intake Typing Trainer</span>
           </NavLink>
-          <nav aria-label="Main" className="flex-1 overflow-x-auto">
+          <nav aria-label="Main" className="hidden flex-1 lg:block">
             <ul className="flex gap-1">
               {NAV.map((n) => (
                 <li key={n.to}>
-                  <NavLink
-                    to={n.to}
-                    end={n.end}
-                    className={({ isActive }) =>
-                      `block whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium ${
-                        isActive
-                          ? 'bg-accent-50 text-accent-800 dark:bg-accent-800/30 dark:text-accent-100'
-                          : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                      }`
-                    }
-                  >
+                  <NavLink to={n.to} end={n.end} className={linkClass}>
                     {n.label}
                   </NavLink>
                 </li>
               ))}
             </ul>
           </nav>
+          <span className="flex-1 lg:hidden" />
+          <button
+            type="button"
+            className="btn-ghost px-2.5 lg:hidden"
+            aria-expanded={menu}
+            aria-controls="mobile-nav"
+            onClick={() => setMenu((m) => !m)}
+          >
+            {menu ? 'Close' : 'Menu'}
+          </button>
           <button
             type="button"
             className="btn-ghost px-2.5"
@@ -78,6 +87,23 @@ export function Layout() {
             </span>
           </button>
         </div>
+        {menu && (
+          <nav
+            id="mobile-nav"
+            aria-label="Main"
+            className="border-t border-slate-200 px-4 py-2 lg:hidden dark:border-slate-800"
+          >
+            <ul className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+              {NAV.map((n) => (
+                <li key={n.to}>
+                  <NavLink to={n.to} end={n.end} className={linkClass}>
+                    {n.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </header>
       <main id="main" className="flex-1 min-h-0">
         <Outlet />
