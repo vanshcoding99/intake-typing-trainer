@@ -32,12 +32,11 @@ export default function CharacterTrainer() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Stats are read when the item is made, not on every change.
-  // n forces a fresh prompt.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const item = useMemo(
-    () => makeItem(kind, sets, useProgress.getState().charStats, rngRef.current),
-    [kind, sets, n],
-  )
+  // n is the prompt number, so each new prompt makes a fresh item.
+  const item = useMemo(() => {
+    void n
+    return makeItem(kind, sets, useProgress.getState().charStats, rngRef.current)
+  }, [kind, sets, n])
 
   useEffect(() => {
     setVisible(true)
