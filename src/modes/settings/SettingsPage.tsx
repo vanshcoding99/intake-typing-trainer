@@ -378,8 +378,10 @@ function CustomPreview({ cfg }: { cfg: DifficultyConfig }) {
   const key = JSON.stringify(cfg)
   const records = useMemo(
     () => generateRecords(genOptionsFor({ ...cfg, fileCount: 1 }, `preview-${n}`)),
+    // cfg is compared by value through key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [key, n],
-  ) // eslint-disable-line react-hooks/exhaustive-deps
+  )
   const forms = useRenderedForms(records, cfg.fields, styleFrom(cfg), `preview-${n}`)
   const f = forms[0]
   return (
