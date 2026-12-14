@@ -46,6 +46,8 @@ export interface GridProps {
   /** Enter was pressed and moved the selection to the next row. */
   onEnterNextRow?: (fromRow: number, toRow: number) => void
   onCellClick?: (r: number, c: number) => void
+  /** An edit was committed (by Enter, Tab, arrows or clicking away). */
+  onCommit?: (r: number, c: number, value: string) => void
   /** Allow formulas to be shown as values. */
   formulas?: boolean
   className?: string
@@ -90,6 +92,7 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(props, ref) 
     onLeaveCell,
     onEnterNextRow,
     onCellClick,
+    onCommit,
     formulas = true,
     className = '',
     ariaLabel = 'Spreadsheet',
@@ -242,6 +245,7 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(props, ref) 
     state.current = { ...state.current, editing: null }
     setEditing(null)
     writeCell(e.r, e.c, e.value)
+    onCommit?.(e.r, e.c, e.value)
   }
 
   const cancelEdit = () => setEditing(null)
