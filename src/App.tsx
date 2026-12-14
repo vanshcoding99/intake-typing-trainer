@@ -4,6 +4,9 @@ import { Layout } from './components/Layout'
 
 const HomePage = lazy(() => import('./modes/home/HomePage'))
 const PreviewPage = lazy(() => import('./modes/preview/PreviewPage'))
+const ExamSetupPage = lazy(() => import('./modes/exam/ExamSetupPage'))
+const ExamRunPage = lazy(() => import('./modes/exam/ExamRunPage'))
+const ResultsPage = lazy(() => import('./modes/results/ResultsPage'))
 const SandboxPage = lazy(() => import('./modes/sheetskills/SandboxPage'))
 
 function Loading() {
@@ -22,6 +25,9 @@ export function App() {
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route path="preview" element={<PreviewPage />} />
+            <Route path="exam" element={<ExamSetupPage />} />
+            <Route path="exam/run" element={<ExamRunPage />} />
+            <Route path="results/:id" element={<ResultsPage />} />
             <Route path="sandbox" element={<SandboxPage />} />
             <Route path="*" element={<HomePage />} />
           </Route>

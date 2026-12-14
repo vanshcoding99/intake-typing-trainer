@@ -111,6 +111,7 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(props, ref) 
   const history = useRef<Snapshot[]>([{ data: clone(initialData), flags: new Set(initialFlags) }])
   const hIndex = useRef(0)
   const tabAnchor = useRef<number | null>(null)
+  const keyCounted = useRef(false)
   const dragging = useRef(false)
   const input = useRef<HTMLInputElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
@@ -140,6 +141,8 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(props, ref) 
 
   const commitState = useCallback(
     (nextData: string[][], nextFlags: Set<string>) => {
+      // Update the ref now so a second change in the same event sees this one.
+      state.current = { ...state.current, data: nextData, flags: nextFlags }
       setDataState(nextData)
       setFlags(nextFlags)
       history.current = history.current.slice(0, hIndex.current + 1)
@@ -236,6 +239,7 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(props, ref) 
   const commitEdit = () => {
     const e = state.current.editing
     if (!e) return
+    state.current = { ...state.current, editing: null }
     setEditing(null)
     writeCell(e.r, e.c, e.value)
   }
@@ -397,8 +401,10 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(props, ref) 
       !ctrl &&
       !readOnly &&
       (e.key.length === 1 || (ed && (e.key === 'Backspace' || e.key === 'Delete')))
-    )
+    ) {
       keystroke()
+      keyCounted.current = true
+    }
     if (ed) {
       switch (e.key) {
         case 'Enter':
@@ -538,6 +544,9 @@ export const Grid = forwardRef<GridHandle, GridProps>(function Grid(props, ref) 
   const onInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value
     const ed = state.current.editing
+    // Input that arrived without a key press (IME, dictation, on-screen keyboards) still counts once.
+    if (!keyCounted.current) keystroke()
+    keyCounted.current = false
     if (ed) setEditing({ ...ed, value: v })
     else if (!readOnly) startEdit('replace', v)
   }
