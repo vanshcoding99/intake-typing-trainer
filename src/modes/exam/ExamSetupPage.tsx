@@ -153,7 +153,7 @@ export default function ExamSetupPage() {
               <Link className="underline" to="/custom">
                 custom sets
               </Link>{' '}
-              page.
+              page. Only use forms filled in with made-up information.
             </span>
           </label>
           <label className="block">

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Level } from '../../data/difficulty'
 import { FIELDS, orderFields, type FieldKey } from '../../data/fields'
@@ -57,6 +57,15 @@ export default function PracticePage() {
             { value: 'generated', label: 'Generated forms' },
             ...customSets.map((c) => ({ value: c.id, label: `Custom set: ${c.name}` })),
           ]}
+          help={
+            <>
+              Add your own on the{' '}
+              <Link className="underline" to="/custom">
+                custom sets
+              </Link>{' '}
+              page. Only use forms filled in with made-up information.
+            </>
+          }
         />
         <SelectField<Level>
           label="Difficulty"
@@ -134,6 +143,13 @@ function PracticeRunView({ run, onExit }: { run: PracticeRun; onExit: () => void
   const small = useIsSmallScreen()
   const addHistory = useHistory((s) => s.add)
   const markActive = useProgress((s) => s.markActive)
+
+  // Put the cursor in the sheet once the forms are ready and on each new file.
+  useEffect(() => {
+    if (!src.ready) return
+    const t = window.setTimeout(() => grid.current?.focus(), 50)
+    return () => window.clearTimeout(t)
+  }, [src.ready, file])
 
   const fields = src.fields
   const count = src.answers.length
