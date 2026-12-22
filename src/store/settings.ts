@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { PRESETS, type DifficultyConfig, type Level } from '../data/difficulty'
+import {
+  paperFields,
+  PRESETS,
+  type DifficultyConfig,
+  type Level,
+  type PaperStyle,
+} from '../data/difficulty'
 import type { DateFormat, PhoneFormat } from '../data/formats'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
@@ -22,6 +28,8 @@ export interface Settings {
   flaggedPenalty: number
   autoAdvance: boolean
   accents: boolean
+  /** Look of the generated forms. */
+  paper: PaperStyle
   custom: DifficultyConfig
 }
 
@@ -45,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   flaggedPenalty: 0.5,
   autoAdvance: false,
   accents: false,
+  paper: 'clinic',
   custom: { ...PRESETS.normal, level: 'custom' },
 }
 
@@ -62,8 +71,11 @@ export const useSettings = create<SettingsStore>()(
 /** Difficulty for a level, with the global accents and strict settings applied. */
 export function configFor(level: Level, s: Settings = useSettings.getState()): DifficultyConfig {
   const base = level === 'custom' ? s.custom : PRESETS[level]
+  const paper = s.paper ?? 'clinic'
   return {
     ...base,
+    paper,
+    fields: paperFields(level, paper, base.fields),
     accents: level === 'custom' ? base.accents : s.accents,
     strict: level === 'custom' ? base.strict : s.strict,
   }

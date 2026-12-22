@@ -1,5 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
-import { PRESETS, genOptionsFor, type Level } from '../../data/difficulty'
+import {
+  PAPER_STYLES,
+  PRESETS,
+  genOptionsFor,
+  paperFields,
+  type Level,
+  type PaperStyle,
+} from '../../data/difficulty'
 import { generateRecords } from '../../data/generator'
 import { FormViewer, type FormViewerHandle } from '../../forms/FormViewer'
 import { styleFrom, useRenderedForms } from '../../forms/useRenderedForms'
@@ -10,7 +17,11 @@ export default function PreviewPage() {
   const [level, setLevel] = useState<Exclude<Level, 'custom'>>('hard')
   const [seed, setSeed] = useState('preview-1')
   const [i, setI] = useState(0)
-  const cfg = PRESETS[level]
+  const [paper, setPaper] = useState<PaperStyle>('clinic')
+  const cfg = useMemo(
+    () => ({ ...PRESETS[level], paper, fields: paperFields(level, paper, []) }),
+    [level, paper],
+  )
   const records = useMemo(
     () => generateRecords(genOptionsFor({ ...cfg, fileCount: 6 }, seed)),
     [cfg, seed],
@@ -32,6 +43,20 @@ export default function PreviewPage() {
             <option value="easy">Easy</option>
             <option value="normal">Normal</option>
             <option value="hard">Hard</option>
+          </select>
+        </label>
+        <label className="label flex items-center gap-2">
+          Style
+          <select
+            className="input"
+            value={paper}
+            onChange={(e) => setPaper(e.target.value as PaperStyle)}
+          >
+            {PAPER_STYLES.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
           </select>
         </label>
         <label className="label flex items-center gap-2">

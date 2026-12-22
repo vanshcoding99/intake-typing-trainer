@@ -1,3 +1,4 @@
+import type { PaperStyle } from '../data/difficulty'
 import type { FieldKey } from '../data/fields'
 import { Rng } from '../data/rng'
 import type { MemberRecord, WrittenField } from '../data/types'
@@ -9,6 +10,7 @@ import {
   type FontPool,
   type HandFont,
 } from './fonts'
+import { drawClinicPage, type ClinicVariant } from './clinicForms'
 import { layoutPage, MARGIN, PAGE_H, PAGE_W, type PlacedItem } from './layout'
 
 export interface RenderStyle {
@@ -23,6 +25,8 @@ export interface RenderStyle {
   blur: number
   /** 0 to 1: paper texture, stains, folds, rotation. */
   pageEffects: number
+  /** Printed form layout. Missing means the boxed practice form. */
+  paper?: PaperStyle
 }
 
 export interface Rect {
@@ -575,6 +579,52 @@ export async function renderForm(
   paperNoise(ctx, rng.fork('noise'), style.pageEffects)
   ctx.textBaseline = 'alphabetic'
 
+  const spots: Spot[] = []
+  const paperStyle = style.paper ?? 'boxed'
+  if (paperStyle !== 'boxed') {
+    const vr = rng.fork('variant')
+    const variant: ClinicVariant =
+      paperStyle === 'clinic-new'
+        ? 'current'
+        : paperStyle === 'clinic-old'
+          ? 'older'
+          : vr.chance(0.6)
+            ? 'current'
+            : 'older'
+    const hand: Hand = {
+      font,
+      ink,
+      pencil: ink === '#58585c',
+      size: 40 * font.scale * (1 + rng.gauss(0.05)),
+      baseSlant: rng.gauss(style.slant * 0.18),
+      style,
+      rng: rng.fork('hand'),
+    }
+    spots.push(
+      ...drawClinicPage(ctx, variant, rec, fields, {
+        hand,
+        value: (h, w, x, b, mw, ra) => drawValue(ctx, h, w, x, b, mw, ra),
+        write: (h, t, x, b, mw, sm) => drawHand(ctx, h, t, x, b, { maxW: mw, sizeMul: sm }),
+        circle: (h, x, y, w, hh) => drawCircle(ctx, h, x, y, w, hh),
+      }),
+    )
+  } else {
+    drawBoxedPage(ctx, rng, rec, fields, style, font, ink, spots)
+  }
+  pageEffects(ctx, rng.fork('fx'), style.pageEffects, paper)
+  return finishScan(page, rng, style, spots, font.family)
+}
+
+function drawBoxedPage(
+  ctx: Ctx,
+  rng: Rng,
+  rec: MemberRecord,
+  fields: readonly FieldKey[],
+  style: RenderStyle,
+  font: HandFont,
+  ink: string,
+  spots: Spot[],
+) {
   const top = drawHeader(ctx, rng)
   const layout = layoutPage(fields, top)
   for (const s of layout.sections) drawSection(ctx, s.title, s.y)
@@ -587,7 +637,6 @@ export async function renderForm(
     style,
     rng: rng.fork('hand'),
   }
-  const spots: Spot[] = []
   for (const it of layout.items) {
     const marks = drawItemTemplate(ctx, it, rec)
     const w = rec.written[it.key]
@@ -652,8 +701,15 @@ export async function renderForm(
       sizeMul: 0.9,
     },
   )
-  pageEffects(ctx, rng.fork('fx'), style.pageEffects, paper)
+}
 
+async function finishScan(
+  page: HTMLCanvasElement,
+  rng: Rng,
+  style: RenderStyle,
+  spots: Spot[],
+  fontFamily: string,
+): Promise<RenderedForm> {
   // Scan: slight rotation on a grey scanner bed, blur, shadow and grain.
   const out = makeCanvas(PAGE_W, PAGE_H)
   const o = out.getContext('2d')
@@ -718,7 +774,7 @@ export async function renderForm(
       0.88,
     ),
   )
-  return { url: URL.createObjectURL(blob), width: PAGE_W, height: PAGE_H, rects, font: font.family }
+  return { url: URL.createObjectURL(blob), width: PAGE_W, height: PAGE_H, rects, font: fontFamily }
 }
 
 // ---------------------------------------------------------------------------

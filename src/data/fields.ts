@@ -1,6 +1,8 @@
 export const FIELD_KEYS = [
   'firstName',
   'lastName',
+  'preferredName',
+  'gender',
   'membership',
   'dob',
   'phone1',
@@ -10,6 +12,13 @@ export const FIELD_KEYS = [
   'city',
   'province',
   'postal',
+  'howHeard',
+  'contactName',
+  'contactRelation',
+  'contactPhone',
+  'physician',
+  'physicianCity',
+  'physicianPhone',
   'occupation',
   'reason',
   'hearingAids',
@@ -33,6 +42,7 @@ export type FieldKind =
   | 'yn'
   | 'ear'
   | 'freetext'
+  | 'gender'
 
 export interface FieldDef {
   key: FieldKey
@@ -57,6 +67,20 @@ export const FIELDS: Record<FieldKey, FieldDef> = {
     kind: 'name',
     width: 130,
     hint: "Type hyphens and apostrophes exactly as written (Smith-Nakamura, O'Brien). Check the email for the spelling.",
+  },
+  preferredName: {
+    key: 'preferredName',
+    header: 'Preferred name',
+    kind: 'name',
+    width: 110,
+    hint: 'Usually blank. When filled it is a short form of the first name (Bob for Robert). Leave the cell blank for N/A.',
+  },
+  gender: {
+    key: 'gender',
+    header: 'Gender',
+    kind: 'gender',
+    width: 65,
+    hint: 'Type the letter that is circled or written: M, F or X.',
   },
   membership: {
     key: 'membership',
@@ -121,6 +145,55 @@ export const FIELDS: Record<FieldKey, FieldDef> = {
     width: 95,
     hint: 'Postal codes alternate letter, digit, letter, space, digit, letter, digit. They never use D, F, I, O, Q or U, so a round shape in a letter spot is not O.',
   },
+  howHeard: {
+    key: 'howHeard',
+    header: 'How heard',
+    kind: 'freetext',
+    width: 140,
+    hint: "Short free text in the member's own words, typed as written.",
+  },
+  contactName: {
+    key: 'contactName',
+    header: 'Secondary contact',
+    kind: 'name',
+    width: 150,
+    hint: 'First and last name of the secondary contact. A spouse often shares the last name, which helps with unclear letters.',
+  },
+  contactRelation: {
+    key: 'contactRelation',
+    header: 'Relationship',
+    kind: 'text',
+    width: 100,
+    hint: 'One word, such as Wife, Son or Friend. Blank when there is no secondary contact.',
+  },
+  contactPhone: {
+    key: 'contactPhone',
+    header: 'Contact phone',
+    kind: 'phone',
+    width: 125,
+    hint: 'Same rules as the member phones: local area codes and 555-01XX numbers.',
+  },
+  physician: {
+    key: 'physician',
+    header: 'Physician',
+    kind: 'text',
+    width: 130,
+    hint: 'Type it as written, usually Dr. and a last name. The period after Dr does not matter.',
+  },
+  physicianCity: {
+    key: 'physicianCity',
+    header: 'Physician city',
+    kind: 'text',
+    width: 105,
+    hint: "Usually Kamloops or the member's own town.",
+  },
+  physicianPhone: {
+    key: 'physicianPhone',
+    header: 'Physician phone',
+    kind: 'phone',
+    width: 125,
+    hint: 'Often left blank. Same phone rules as the other numbers.',
+  },
   occupation: {
     key: 'occupation',
     header: 'Occupation',
@@ -183,7 +256,64 @@ export const NORMAL_FIELDS: FieldKey[] = [
   'postal',
   'reason',
 ]
-export const HARD_FIELDS: FieldKey[] = [...FIELD_KEYS]
+/** Fields drawn on the boxed practice form. */
+export const BOXED_FIELDS: FieldKey[] = [
+  'firstName',
+  'lastName',
+  'membership',
+  'dob',
+  'phone1',
+  'phone2',
+  'email',
+  'street',
+  'city',
+  'province',
+  'postal',
+  'occupation',
+  'reason',
+  'hearingAids',
+  'hearingAidsEar',
+  'tinnitus',
+  'tinnitusEar',
+  'apptTime',
+]
+export const HARD_FIELDS: FieldKey[] = BOXED_FIELDS
+
+/** Fields drawn on the clinic paper styles, which follow a real intake form layout. */
+export const CLINIC_FIELDS: FieldKey[] = [
+  'firstName',
+  'lastName',
+  'preferredName',
+  'gender',
+  'membership',
+  'dob',
+  'phone1',
+  'phone2',
+  'street',
+  'city',
+  'province',
+  'postal',
+  'howHeard',
+  'contactName',
+  'contactRelation',
+  'contactPhone',
+  'physician',
+  'physicianCity',
+  'physicianPhone',
+]
+export const CLINIC_EASY: FieldKey[] = ['firstName', 'lastName', 'dob', 'phone1']
+export const CLINIC_NORMAL: FieldKey[] = [
+  'firstName',
+  'lastName',
+  'membership',
+  'dob',
+  'phone1',
+  'phone2',
+  'street',
+  'city',
+  'postal',
+  'physician',
+]
 
 /** Keep a list of fields in the canonical column order. */
 export function orderFields(keys: readonly FieldKey[]): FieldKey[] {

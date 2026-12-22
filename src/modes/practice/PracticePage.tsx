@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Level } from '../../data/difficulty'
+import { PAPER_STYLES, type Level, type PaperStyle } from '../../data/difficulty'
 import { FIELDS, orderFields, type FieldKey } from '../../data/fields'
 import { randomSeed } from '../../data/rng'
 import { FormViewer, type FormViewerHandle } from '../../forms/FormViewer'
@@ -78,6 +78,15 @@ export default function PracticePage() {
             { value: 'custom', label: 'Custom' },
           ]}
         />
+        <div className="sm:col-span-2">
+          <SelectField<PaperStyle>
+            label="Form style"
+            value={settings.paper}
+            onChange={(paper) => settings.set({ paper })}
+            options={PAPER_STYLES.map((p) => ({ value: p.id, label: p.title }))}
+            help={PAPER_STYLES.find((p) => p.id === settings.paper)?.blurb}
+          />
+        </div>
         <label className="block sm:col-span-2">
           <span className="label">Seed</span>
           <div className="mt-1 flex gap-2">

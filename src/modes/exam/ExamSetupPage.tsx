@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { PRESETS, type Level } from '../../data/difficulty'
+import { PAPER_STYLES, PRESETS, type Level, type PaperStyle } from '../../data/difficulty'
 import { FIELDS, orderFields } from '../../data/fields'
 import { randomSeed } from '../../data/rng'
 import type { GridThemeName } from '../../grid/themes'
@@ -10,12 +10,12 @@ import { FictionalNote } from '../../components/Disclaimer'
 import { useCustomSetList } from '../custom/customSetStore'
 
 const LEVELS: { id: Level; title: string; blurb: string }[] = [
-  { id: 'easy', title: 'Easy', blurb: 'Neat print, no blur. Four fields per form.' },
-  { id: 'normal', title: 'Normal', blurb: 'Cursive writing, some blur. Eight fields.' },
+  { id: 'easy', title: 'Easy', blurb: 'Neat print, no blur.' },
+  { id: 'normal', title: 'Normal', blurb: 'Cursive writing, some blur.' },
   {
     id: 'hard',
     title: 'Hard',
-    blurb: 'Messy writing, stains, corrections, look-alike characters. All fields.',
+    blurb: 'Messy writing, stains, corrections, look-alike characters.',
   },
   { id: 'custom', title: 'Custom', blurb: 'Your own mix, set on the Settings page.' },
 ]
@@ -113,6 +113,7 @@ export default function ExamSetupPage() {
                 <span className="font-semibold">{l.title}</span>
                 <span className="mt-1 block text-sm text-slate-600 dark:text-slate-400">
                   {l.blurb}
+                  {l.id !== 'custom' && ` ${configFor(l.id, settings).fields.length} columns.`}
                 </span>
               </label>
             ))}
@@ -134,6 +135,25 @@ export default function ExamSetupPage() {
         </fieldset>
 
         <div className="grid gap-5 sm:grid-cols-2">
+          <label className="block sm:col-span-2">
+            <span className="label">Form style</span>
+            <select
+              className="input mt-1 w-full"
+              value={settings.paper}
+              onChange={(e) => settings.set({ paper: e.target.value as PaperStyle })}
+              disabled={source !== 'generated'}
+            >
+              {PAPER_STYLES.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs text-slate-500">
+              {PAPER_STYLES.find((p) => p.id === settings.paper)?.blurb} The clinic styles follow
+              the layout of real hearing centre intake forms, with made-up people.
+            </span>
+          </label>
           <label className="block">
             <span className="label">Forms</span>
             <select

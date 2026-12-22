@@ -112,6 +112,11 @@ export function compareValue(
       }
       return yes(map[typed.toLowerCase()] === expected)
     }
+    case 'gender': {
+      const g = typed.trim().toLowerCase()
+      const map: Record<string, string> = { m: 'M', male: 'M', f: 'F', female: 'F', x: 'X' }
+      return o.strict ? yes(typed === expected) : yes(map[g] === expected)
+    }
     case 'province':
       return o.strict
         ? yes(typed === expected)

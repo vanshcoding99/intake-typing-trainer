@@ -14,9 +14,14 @@ import {
   ACCENTED_FIRST,
   ACCENTED_LAST,
   APPT_TIMES,
+  EITHER_FIRST,
   EMAIL_DOMAINS,
   FIRST_NAMES,
   HARD_LAST_NAMES,
+  HOW_HEARD,
+  MALE_FIRST,
+  NICKNAMES,
+  RELATIONSHIPS,
   LAST_NAMES,
   LOOKALIKE_FIRST,
   OCCUPATIONS_FREE,
@@ -174,7 +179,68 @@ function written(text: string): WrittenField {
   return { text, plain: text }
 }
 
-const NA_FIELDS: FieldKey[] = ['phone2', 'email', 'apptTime', 'occupation']
+const NA_FIELDS: FieldKey[] = [
+  'phone2',
+  'email',
+  'apptTime',
+  'occupation',
+  'preferredName',
+  'contactName',
+  'physicianPhone',
+]
+
+/** Gender written on the form, read from the first name. */
+export function genderFor(first: string, rng: Rng): string {
+  if (rng.chance(0.03)) return 'X'
+  if (EITHER_FIRST.has(first)) return rng.chance(0.5) ? 'M' : 'F'
+  return MALE_FIRST.has(first) ? 'M' : 'F'
+}
+
+/** Values for the fields that only appear on the clinic paper styles. Uses its own random stream. */
+function clinicExtras(
+  first: string,
+  last: string,
+  homeCity: string,
+  o: GenOptions,
+  rng: Rng,
+  focusDigits: string[],
+): Pick<
+  Record<FieldKey, string>,
+  | 'preferredName'
+  | 'gender'
+  | 'howHeard'
+  | 'contactName'
+  | 'contactRelation'
+  | 'contactPhone'
+  | 'physician'
+  | 'physicianCity'
+  | 'physicianPhone'
+> {
+  const blank = (p: number) => rng.chance(Math.min(0.95, p * o.blankRate))
+  const gender = genderFor(first, rng)
+  const nick = NICKNAMES[first]
+  const preferredName = nick && rng.chance(0.45) ? rng.pick(nick) : ''
+  const hasContact = !blank(0.15)
+  const relation = hasContact ? rng.weighted(RELATIONSHIPS) : ''
+  const family = ['Spouse', 'Wife', 'Husband', 'Daughter', 'Son', 'Sister', 'Brother']
+  const contactLast =
+    family.includes(relation) &&
+    rng.chance(relation === 'Daughter' || relation === 'Sister' ? 0.6 : 0.85)
+      ? last
+      : pickLast(rng, o)
+  const hasDoctor = !blank(0.08)
+  return {
+    preferredName,
+    gender,
+    howHeard: blank(0.1) ? '' : rng.pick(HOW_HEARD),
+    contactName: hasContact ? `${rng.pick(FIRST_NAMES)} ${contactLast}` : '',
+    contactRelation: relation,
+    contactPhone: hasContact ? makePhone(rng, focusDigits) : '',
+    physician: hasDoctor ? `Dr. ${pickLast(rng, { ...o, hardNames: false, accents: false })}` : '',
+    physicianCity: hasDoctor ? (rng.chance(0.8) ? 'Kamloops' : homeCity) : '',
+    physicianPhone: hasDoctor && !blank(0.35) ? makePhone(rng, focusDigits) : '',
+  }
+}
 
 export function generateRecord(index: number, o: GenOptions, rng: Rng): MemberRecord {
   const focus = o.focusChars ?? []
@@ -232,7 +298,17 @@ export function generateRecord(index: number, o: GenOptions, rng: Rng): MemberRe
     tinnitus: hasTinnitus ? 'Y' : 'N',
     tinnitusEar: hasTinnitus ? ear() : '',
     apptTime: blank(0.15) ? '' : rng.pick(APPT_TIMES),
+    preferredName: '',
+    gender: '',
+    howHeard: '',
+    contactName: '',
+    contactRelation: '',
+    contactPhone: '',
+    physician: '',
+    physicianCity: '',
+    physicianPhone: '',
   }
+  Object.assign(answers, clinicExtras(first, last, place.city, o, rng.fork('clinic'), focusDigits))
 
   const phoneStyle = rng.weighted<PhoneFormat>([
     ['paren', 30],
@@ -269,6 +345,17 @@ export function generateRecord(index: number, o: GenOptions, rng: Rng): MemberRe
   w.dob = written(writeDate(dob, dateStyle, rng))
   w.phone1 = written(formatPhone(answers.phone1, phoneStyle))
   w.phone2 = written(answers.phone2 ? formatPhone(answers.phone2, phoneStyle) : '')
+  w.contactPhone = written(
+    answers.contactPhone ? formatPhone(answers.contactPhone, phoneStyle) : '',
+  )
+  w.physicianPhone = written(
+    answers.physicianPhone ? formatPhone(answers.physicianPhone, phoneStyle) : '',
+  )
+  w.preferredName = written(nameCase(answers.preferredName))
+  w.contactName = written(nameCase(answers.contactName))
+  w.physicianCity = written(cityCase(answers.physicianCity))
+  if (answers.physician && rng.fork('dr').chance(0.35))
+    w.physician = written(answers.physician.replace('Dr. ', 'Dr '))
   w.city = written(cityCase(answers.city))
   w.postal = written(writePostal(answers.postal))
 
@@ -290,6 +377,9 @@ export function generateRecord(index: number, o: GenOptions, rng: Rng): MemberRe
       'firstName',
       'street',
       'email',
+      'contactPhone',
+      'contactName',
+      'physicianPhone',
     ] as FieldKey[]
   ).filter((k) => included.has(k) && answers[k])
   let nCorr = Math.floor(o.correctionRate) + (rng.chance(o.correctionRate % 1) ? 1 : 0)
@@ -307,7 +397,13 @@ export function generateRecord(index: number, o: GenOptions, rng: Rng): MemberRe
   if (o.ambiguity > 0) {
     const p = (k: FieldKey) => Math.min(1, o.ambiguity * (focusFields.has(k) ? 1.6 : 1))
     const subs = () => rng.int(1, 2)
-    for (const k of ['phone1', 'phone2', 'membership'] as FieldKey[]) {
+    for (const k of [
+      'phone1',
+      'phone2',
+      'membership',
+      'contactPhone',
+      'physicianPhone',
+    ] as FieldKey[]) {
       if (answers[k] && rng.chance(p(k)))
         w[k] = { ...w[k], text: ambiguateDigits(w[k].plain, rng, subs(), focus) }
     }

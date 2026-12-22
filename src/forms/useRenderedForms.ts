@@ -51,6 +51,7 @@ export function styleFrom(cfg: {
   messiness: number
   blur: number
   pageEffects: number
+  paper?: RenderStyle['paper']
 }): RenderStyle {
   return {
     fontPool: cfg.fontPool,
@@ -59,5 +60,6 @@ export function styleFrom(cfg: {
     messiness: cfg.messiness,
     blur: cfg.blur,
     pageEffects: cfg.pageEffects,
+    paper: cfg.paper ?? 'boxed',
   }
 }
