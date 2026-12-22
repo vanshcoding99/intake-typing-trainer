@@ -17,16 +17,25 @@ export interface ExamSource {
   error?: string
 }
 
-type SourceInput = Pick<ExamSession, 'seed' | 'config' | 'fields' | 'genExtra' | 'customSetId'>
+type SourceInput = Pick<ExamSession, 'seed' | 'config' | 'fields' | 'genExtra' | 'customSetId'> & {
+  tricks?: { lateFile: number | null }
+}
 
 /** Answer key and form images for a session, from the generator or a custom set. */
 export function useExamSource(s: SourceInput | null): ExamSource {
+  // A late file from the manager is one extra record at the end.
+  const extra = s?.tricks && s.tricks.lateFile !== null ? 1 : 0
   const stableKey = s
-    ? JSON.stringify([s.seed, s.config, s.fields, s.genExtra ?? null, s.customSetId ?? null])
+    ? JSON.stringify([s.seed, s.config, s.fields, s.genExtra ?? null, s.customSetId ?? null, extra])
     : ''
   const records = useMemo(() => {
     if (!s || s.customSetId) return null
-    return generateRecords(genOptionsFor({ ...s.config, fields: s.fields }, s.seed, s.genExtra))
+    return generateRecords(
+      genOptionsFor({ ...s.config, fields: s.fields }, s.seed, {
+        ...s.genExtra,
+        count: s.config.fileCount + extra,
+      }),
+    )
     // Regenerate only when the inputs change, not on every keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stableKey])

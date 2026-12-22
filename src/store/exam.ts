@@ -4,6 +4,7 @@ import type { DifficultyConfig } from '../data/difficulty'
 import type { FieldKey } from '../data/fields'
 import type { GenOptions } from '../data/types'
 import type { GridThemeName } from '../grid/themes'
+import type { TrickState } from '../modes/exam/tricks'
 import type { InterruptionResult } from './history'
 
 export interface ExamSession {
@@ -23,6 +24,8 @@ export interface ExamSession {
   keystrokes: number
   currentFile: number
   interruptionLog: InterruptionResult[]
+  /** Manager tricks for this test, when turned on. */
+  tricks?: TrickState
 }
 
 interface ExamStore {

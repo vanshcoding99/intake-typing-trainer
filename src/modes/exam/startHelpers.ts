@@ -4,6 +4,7 @@ import type { ExamDetail } from '../../store/history'
 import { useExam } from '../../store/exam'
 import { useSettings } from '../../store/settings'
 import type { ExamSummary } from '../../scoring/results'
+import { makeTrickState } from './tricks'
 
 /** Fields and characters to focus on, from one result. */
 export function weakSpots(summary: ExamSummary): { focusFields: FieldKey[]; focusChars: string[] } {
@@ -30,15 +31,17 @@ export function retryExam(d: ExamDetail, sameSeed: boolean, weak = false) {
     : sameSeed
       ? d.genExtra
       : undefined
+  const seed = sameSeed ? d.seed : randomSeed()
   useExam.getState().start(
     {
       mode: 'exam',
-      seed: sameSeed ? d.seed : randomSeed(),
+      seed,
       config: d.config,
       fields: d.fields,
       genExtra: extra,
       customSetId: d.customSetId,
       interruptions: !!d.interruptions,
+      tricks: d.tricks ? makeTrickState(seed, d.config.fileCount, d.tricks.level) : undefined,
       theme: s.gridTheme,
       autoAdvance: s.autoAdvance,
     },

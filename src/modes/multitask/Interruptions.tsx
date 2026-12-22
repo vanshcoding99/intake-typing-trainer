@@ -408,7 +408,14 @@ export function Interruptions({ enabled, running, onResult, onClosed }: Interrup
   useEffect(() => {
     if (!enabled || !running || item) return
     const wait = rng.current.int(60, 180) * 1000
-    const id = window.setTimeout(() => setItem(makeInterruption(rng.current)), wait)
+    let id = 0
+    // Do not ring while another dialog or a manager request is on screen; try again shortly.
+    const ring = () => {
+      if (document.querySelector('dialog[open], [data-manager-request]'))
+        id = window.setTimeout(ring, 15_000)
+      else setItem(makeInterruption(rng.current))
+    }
+    id = window.setTimeout(ring, wait)
     return () => window.clearTimeout(id)
   }, [enabled, running, item])
 

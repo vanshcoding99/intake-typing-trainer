@@ -8,6 +8,7 @@ import { useExam } from '../../store/exam'
 import { configFor, useSettings } from '../../store/settings'
 import { FictionalNote } from '../../components/Disclaimer'
 import { useCustomSetList } from '../custom/customSetStore'
+import { makeTrickState, TRICK_LEVELS, type TrickLevel } from './tricks'
 
 const LEVELS: { id: Level; title: string; blurb: string }[] = [
   { id: 'easy', title: 'Easy', blurb: 'Neat print, no blur.' },
@@ -36,22 +37,29 @@ export default function ExamSetupPage() {
   const [interruptions, setInterruptions] = useState(params.get('interruptions') === '1')
   const [autoAdvance, setAutoAdvance] = useState(settings.autoAdvance)
   const [source, setSource] = useState<string>('generated')
+  const tp = params.get('tricks')
+  const [trickLevel, setTrickLevel] = useState<TrickLevel | 'off'>(
+    tp === 'lots' ? 'lots' : tp === 'some' || tp === '1' ? 'some' : 'off',
+  )
 
   const cfg = configFor(level, settings)
   const fields = orderFields(cfg.fields)
   const customSet = customSets.find((c) => c.id === source)
 
   const begin = () => {
+    const finalSeed = seed.trim() || randomSeed()
+    const useTricks = trickLevel !== 'off' && !customSet
     start(
       {
         mode: 'exam',
-        seed: seed.trim() || randomSeed(),
+        seed: finalSeed,
         config: { ...cfg, fileCount: customSet ? customSet.count : files, timeLimit: limit * 60 },
         fields: customSet ? customSet.fields : fields,
         customSetId: customSet?.id,
         interruptions,
         theme,
         autoAdvance,
+        tricks: useTricks ? makeTrickState(finalSeed, files, trickLevel) : undefined,
       },
       (customSet ? customSet.count : files) + 3,
     )
@@ -229,6 +237,29 @@ export default function ExamSetupPage() {
               <option value="sheets">Google Sheets style</option>
               <option value="excel">Excel style</option>
             </select>
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="label">Manager mind games</span>
+            <select
+              className="input mt-1 w-full"
+              value={source === 'generated' ? trickLevel : 'off'}
+              onChange={(e) => setTrickLevel(e.target.value as TrickLevel | 'off')}
+              disabled={source !== 'generated'}
+            >
+              {TRICK_LEVELS.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs text-slate-500">
+              {TRICK_LEVELS.find((t) => t.id === trickLevel)?.blurb}{' '}
+              {trickLevel !== 'off' &&
+                'Nobody reminds you of anything. Rows are matched to files by name, so you can type them in any order. '}
+              <Link className="underline" to="/learn/mindgames">
+                Read about the mind games
+              </Link>
+            </span>
           </label>
           <div className="space-y-3">
             <label className="flex items-start gap-3">

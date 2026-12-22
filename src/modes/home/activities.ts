@@ -25,6 +25,13 @@ export const ACTIVITIES: Activity[] = [
     group: 'test',
   },
   {
+    to: '/exam?tricks=lots',
+    title: 'Mind Games Exam',
+    blurb:
+      'The manager borrows files, adds a late one, leaves message slips and gives instructions once.',
+    group: 'test',
+  },
+  {
     to: '/trainers/characters',
     title: 'Character Trainer',
     blurb: 'Learn to tell 1 from 7, 5 from S and rn from m. Adapts to your weak spots.',
@@ -58,7 +65,7 @@ export const ACTIVITIES: Activity[] = [
     to: '/learn',
     title: 'Learn',
     blurb:
-      'Reading handwriting, Canadian formats, hearing centre basics, test-day tips, with quizzes.',
+      'Reading handwriting, Canadian formats, hearing centre basics, test-day tips and test room mind games, with quizzes.',
     group: 'learn',
   },
 ]

@@ -5,6 +5,7 @@ import type { FieldKey } from '../data/fields'
 import type { GenOptions } from '../data/types'
 import type { ScoringOptions } from '../scoring/compare'
 import type { ExamSummary, FieldStat } from '../scoring/results'
+import type { TrickLevel, TrickResult } from '../modes/exam/tricks'
 
 export type ActivityMode =
   | 'exam'
@@ -55,6 +56,8 @@ export interface ExamDetail {
   customSetId?: string
   customSetName?: string
   interruptions?: InterruptionResult[]
+  /** Manager tricks and how each one went. */
+  tricks?: { level: TrickLevel; results: TrickResult[] }
 }
 
 export interface HistoryEntry {

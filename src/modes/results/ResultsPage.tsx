@@ -322,6 +322,58 @@ export default function ResultsPage() {
         </section>
       </div>
 
+      {d.tricks && (
+        <section className="card p-5" aria-labelledby="tricks-h">
+          <h2 id="tricks-h" className="mb-1 font-semibold">
+            Manager mind games
+          </h2>
+          {d.tricks.results.length ? (
+            <>
+              <p className="text-sm">
+                Handled:{' '}
+                <strong>
+                  {d.tricks.results.filter((r) => r.ok).length} of{' '}
+                  {d.tricks.results.filter((r) => r.ok !== null).length}
+                </strong>
+                . Files that never came back or were never entered also cost you cells in the
+                accuracy score above.{' '}
+                <Link
+                  className="text-accent-700 underline dark:text-accent-500"
+                  to="/learn/mindgames"
+                >
+                  Read about the mind games
+                </Link>
+              </p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {d.tricks.results.map((r, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span
+                      className={
+                        r.ok === null
+                          ? 'text-slate-500'
+                          : r.ok
+                            ? 'text-emerald-700'
+                            : 'text-red-700'
+                      }
+                      aria-label={r.ok === null ? 'No action needed' : r.ok ? 'Passed' : 'Missed'}
+                    >
+                      {r.ok === null ? '•' : r.ok ? '✓' : '✗'}
+                    </span>
+                    <span>
+                      <strong>{r.title}.</strong> {r.detail}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">
+              The test ended before the manager tried anything. Type a few more files next time.
+            </p>
+          )}
+        </section>
+      )}
+
       {d.interruptions && (
         <section className="card p-5" aria-labelledby="int-h">
           <h2 id="int-h" className="mb-3 font-semibold">

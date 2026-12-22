@@ -125,7 +125,7 @@ export function makeEmail(first: string, last: string, rng: Rng): string {
   return `${local}@${rng.pick(EMAIL_DOMAINS)}`
 }
 
-function makeStreet(rng: Rng): string {
+export function makeStreet(rng: Rng): string {
   const num = rng.chance(0.7) ? rng.int(100, 2999) : rng.int(3000, 9800)
   const street = rng.pick(STREETS)
   if (!rng.chance(0.2)) return `${num} ${street}`

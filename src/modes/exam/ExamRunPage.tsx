@@ -13,6 +13,16 @@ import { submitExam } from './submitExam'
 import { Interruptions } from '../multitask/Interruptions'
 import { useIsSmallScreen } from '../../components/useIsSmallScreen'
 import { useCustomSetList } from '../custom/customSetStore'
+import { alignFlags, alignRows } from '../../scoring/align'
+import { scoringOptionsFor } from './submitExam'
+import { applySlips, evaluateTricks, receivedFiles, type TrickState } from './tricks'
+import {
+  DeskTools,
+  HandInModal,
+  ManagerRequestCard,
+  ManagerToast,
+  useTrickEngine,
+} from './TricksLayer'
 
 export default function ExamRunPage() {
   const session = useExam((s) => s.session)
@@ -23,13 +33,22 @@ export default function ExamRunPage() {
   const viewer = useRef<FormViewerHandle>(null)
   const grid = useRef<GridHandle>(null)
   const [confirm, setConfirm] = useState(false)
+  const [handIn, setHandIn] = useState(false)
   const [lastClosed, setLastClosed] = useState<number | null>(null)
   const submitted = useRef(false)
   const small = useIsSmallScreen()
   const customSets = useCustomSetList()
 
-  const count = source.answers.length
-  const file = session ? Math.min(session.currentFile, Math.max(0, count - 1)) : 0
+  const total = source.answers.length
+  const tricks = session?.tricks
+  // With manager tricks, the pile changes: files leave, come back and arrive late.
+  const order = useMemo(
+    () => tricks?.hand ?? Array.from({ length: total }, (_, i) => i),
+    [tricks?.hand, total],
+  )
+  const count = order.length
+  const pos = Math.max(0, order.indexOf(session?.currentFile ?? 0))
+  const file = order[pos] ?? 0
   const columns = useMemo(
     () => source.fields.map((f) => ({ header: FIELDS[f].header, width: FIELDS[f].width })),
     [source.fields],
@@ -39,25 +58,68 @@ export default function ExamRunPage() {
   const limitMs = (session?.config.timeLimit ?? 0) * 1000
   const remaining = limitMs ? limitMs - elapsed : 0
 
+  /** Show the file at a position in the pile. */
   const goFile = useCallback(
-    (i: number, moveGrid = true) => {
+    (p: number, moveGrid = true) => {
       if (!session || count === 0) return
-      const n = Math.max(0, Math.min(count - 1, i))
-      update({ currentFile: n })
-      if (moveGrid) grid.current?.select(n, 0)
+      const n = Math.max(0, Math.min(count - 1, p))
+      update({ currentFile: order[n] })
+      // Rows are matched to files by content when the pile can change, so the sheet stays put.
+      if (moveGrid && !session.tricks) grid.current?.select(order[n], 0)
     },
-    [session, count, update],
+    [session, count, update, order],
   )
+  const setTricks = useCallback(
+    (next: TrickState) => {
+      if (useExam.getState().session) update({ tricks: next })
+    },
+    [update],
+  )
+  const trickRng = useTrickEngine({
+    state: tricks,
+    startedAt: session?.startedAt ?? null,
+    typed: session?.typed ?? [],
+    answers: source.answers,
+    fields: source.fields,
+    currentFile: file,
+    canBluffTime: !limitMs || remaining > 5 * 60_000,
+    ready: source.ready,
+    seed: session?.seed ?? '',
+    onChange: setTricks,
+  })
 
   const doSubmit = useCallback(() => {
     const s = useExam.getState().session
     if (!s || submitted.current) return
     submitted.current = true
+    let answers = source.answers
+    let override: Parameters<typeof submitExam>[4]
+    if (s.tricks) {
+      // Score the files you were responsible for, with message slips applied, and match rows
+      // to files by content since the pile changed order.
+      const received = receivedFiles(s.tricks, source.answers.length)
+      answers = received.map((i) => applySlips(s.tricks as TrickState, source.answers)[i])
+      const aligned = alignRows(answers, s.typed, source.fields)
+      const results = evaluateTricks({
+        state: s.tricks,
+        answers: source.answers,
+        received,
+        typed: aligned.typed,
+        fields: source.fields,
+        options: scoringOptionsFor(s.config.strict),
+      })
+      override = {
+        typed: aligned.typed,
+        flags: alignFlags(s.flags, aligned.rowOf),
+        tricks: { level: s.tricks.level, results },
+      }
+    }
     const id = submitExam(
       s,
       source.fields,
-      source.answers,
+      answers,
       customSets.find((c) => c.id === s.customSetId)?.name,
+      override,
     )
     end()
     navigate(`/results/${id}`, { replace: true })
@@ -73,8 +135,8 @@ export default function ExamRunPage() {
       if (!e.altKey || e.ctrlKey || e.metaKey) return
       const v = viewer.current
       const map: Record<string, () => void> = {
-        BracketRight: () => goFile(file + 1),
-        BracketLeft: () => goFile(file - 1),
+        BracketRight: () => goFile(pos + 1),
+        BracketLeft: () => goFile(pos - 1),
         Equal: () => v?.zoomIn(),
         NumpadAdd: () => v?.zoomIn(),
         Minus: () => v?.zoomOut(),
@@ -82,7 +144,7 @@ export default function ExamRunPage() {
         Digit0: () => v?.reset(),
         KeyW: () => v?.fitWidth(),
         KeyR: () => v?.rotate(),
-        KeyG: () => goFile(file),
+        KeyG: () => goFile(pos),
       }
       const fn = map[e.code]
       if (fn) {
@@ -92,7 +154,7 @@ export default function ExamRunPage() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [file, goFile])
+  }, [pos, goFile])
 
   useEffect(() => {
     grid.current?.focus()
@@ -128,7 +190,7 @@ export default function ExamRunPage() {
   }
 
   const emptyCells = session.typed
-    .slice(0, count)
+    .slice(0, session.tricks ? session.typed.length : count)
     .flat()
     .filter((v) => !v.trim()).length
   const form = source.forms[file]
@@ -146,8 +208,8 @@ export default function ExamRunPage() {
           <button
             type="button"
             className="btn-secondary px-2.5 py-1"
-            onClick={() => goFile(file - 1)}
-            disabled={file === 0}
+            onClick={() => goFile(pos - 1)}
+            disabled={pos === 0}
             title="Previous file (Alt+[)"
           >
             ‹ Prev
@@ -156,13 +218,13 @@ export default function ExamRunPage() {
             className="min-w-24 text-center text-sm font-semibold tabular-nums"
             aria-live="polite"
           >
-            File {file + 1} of {count}
+            File {pos + 1} of {count}
           </span>
           <button
             type="button"
             className="btn-secondary px-2.5 py-1"
-            onClick={() => goFile(file + 1)}
-            disabled={file >= count - 1}
+            onClick={() => goFile(pos + 1)}
+            disabled={pos >= count - 1}
             title="Next file (Alt+])"
           >
             Next ›
@@ -173,30 +235,34 @@ export default function ExamRunPage() {
           role="list"
           aria-label="Files"
         >
-          {source.forms.map((f, i) => (
-            <button
-              key={i}
-              type="button"
-              role="listitem"
-              onClick={() => goFile(i)}
-              className={`relative h-10 w-8 shrink-0 overflow-hidden rounded border-2 bg-slate-200 ${i === file ? 'border-accent-600' : 'border-transparent hover:border-slate-400'}`}
-              aria-label={`File ${i + 1}`}
-              aria-current={i === file}
-            >
-              {f && (
-                <img
-                  src={f.url}
-                  alt=""
-                  className="h-full w-full object-cover object-top"
-                  draggable={false}
-                />
-              )}
-              <span className="absolute bottom-0 right-0 rounded-tl bg-white/90 px-0.5 text-[9px] font-bold text-slate-800">
-                {i + 1}
-              </span>
-            </button>
-          ))}
+          {order.map((fi, i) => {
+            const f = source.forms[fi]
+            return (
+              <button
+                key={fi}
+                type="button"
+                role="listitem"
+                onClick={() => goFile(i)}
+                className={`relative h-10 w-8 shrink-0 overflow-hidden rounded border-2 bg-slate-200 ${i === pos ? 'border-accent-600' : 'border-transparent hover:border-slate-400'}`}
+                aria-label={`File ${i + 1}`}
+                aria-current={i === pos}
+              >
+                {f && (
+                  <img
+                    src={f.url}
+                    alt=""
+                    className="h-full w-full object-cover object-top"
+                    draggable={false}
+                  />
+                )}
+                <span className="absolute bottom-0 right-0 rounded-tl bg-white/90 px-0.5 text-[9px] font-bold text-slate-800">
+                  {i + 1}
+                </span>
+              </button>
+            )
+          })}
         </div>
+        {tricks && <DeskTools state={tricks} answers={source.answers} onChange={setTricks} />}
         <div className="ml-auto flex items-center gap-3">
           <span className="hidden text-xs text-slate-500 lg:inline">{FICTIONAL}</span>
           <span
@@ -223,7 +289,7 @@ export default function ExamRunPage() {
             src={form?.url ?? null}
             width={form?.width ?? 1200}
             height={form?.height ?? 1553}
-            label={`Scanned intake form, file ${file + 1} of ${count}`}
+            label={`Scanned intake form, file ${pos + 1} of ${count}`}
             className="flex-1"
           />
         }
@@ -236,7 +302,7 @@ export default function ExamRunPage() {
               columns={columns}
               initialData={session.typed}
               initialFlags={new Set(session.flags)}
-              highlightRow={file}
+              highlightRow={session.tricks ? null : file}
               ariaLabel="Answer sheet"
               onChange={(data, flags) => update({ typed: data, flags: [...flags] })}
               onKeystroke={(n) => {
@@ -253,7 +319,7 @@ export default function ExamRunPage() {
                 update({ keystrokes: s.keystrokes + n, startedAt: s.startedAt ?? Date.now() })
               }}
               onEnterNextRow={(_from, to) => {
-                if (session.autoAdvance && to < count) goFile(to, false)
+                if (session.autoAdvance && to < count) goFile(session.tricks ? pos + 1 : to, false)
               }}
             />
           ) : (
@@ -276,6 +342,36 @@ export default function ExamRunPage() {
           setTimeout(() => grid.current?.focus(), 0)
         }}
       />
+      {tricks && (
+        <>
+          <ManagerRequestCard
+            state={tricks}
+            fileLabel={`file ${pos + 1} of ${count}`}
+            currentFile={file}
+            rng={trickRng.current}
+            onChange={setTricks}
+            onGive={(given) => {
+              // Move on to the next file in the pile when the one on screen leaves.
+              const rest = order.filter((f) => f !== given)
+              if (rest.length) update({ currentFile: rest[Math.min(pos, rest.length - 1)] })
+              setTimeout(() => grid.current?.focus(), 0)
+            }}
+          />
+          <ManagerToast state={tricks} now={now} />
+          <HandInModal
+            open={handIn}
+            state={tricks}
+            forms={source.forms}
+            onCancel={() => setHandIn(false)}
+            onHandIn={(o) => {
+              const s = useExam.getState().session
+              if (s?.tricks) update({ tricks: { ...s.tricks, handIn: o } })
+              setHandIn(false)
+              doSubmit()
+            }}
+          />
+        </>
+      )}
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Submit your test?">
         {emptyCells > 0 ? (
           <p className="text-sm">
@@ -297,8 +393,17 @@ export default function ExamRunPage() {
           >
             Keep typing
           </button>
-          <button type="button" className="btn-primary" onClick={doSubmit}>
-            Submit and see results
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              if (session.tricks) {
+                setConfirm(false)
+                setHandIn(true)
+              } else doSubmit()
+            }}
+          >
+            {session.tricks ? 'Hand in the files' : 'Submit and see results'}
           </button>
         </div>
       </Modal>
